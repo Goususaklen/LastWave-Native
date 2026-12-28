@@ -237,8 +237,8 @@ internal fun MusicPlaybackService.startDetector() {
 
                 if (track.title != lastRawTitle || track.artist != lastRawArtist) {
                     val cleaned = cleanTrackMetadata(track.title, track.artist)
-                    cleanTitle = cleaned.first
-                    cleanArtist = cleaned.second
+                    cleanTitle = cleaned.title
+                    cleanArtist = cleaned.artist
                     key = "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
                     lastRawTitle = track.title
                     lastRawArtist = track.artist
