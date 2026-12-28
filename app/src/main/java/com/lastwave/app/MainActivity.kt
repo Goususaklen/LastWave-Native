@@ -230,10 +230,15 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
                     val artworkVm: ArtworkViewModel = hiltViewModel()
                     val artworkCellular by artworkVm.isCellular.collectAsStateWithLifecycle()
+                    val useMenuBlurFlow = androidx.compose.runtime.remember(settingsPreferences) {
+                        settingsPreferences.settings.map { it.useMenuBlur }.distinctUntilChanged()
+                    }
+                    val useMenuBlur by useMenuBlurFlow.collectAsStateWithLifecycle(initialValue = true)
 
                     CompositionLocalProvider(
                         LocalArtworkViewModel provides artworkVm,
                         LocalArtworkCellular provides artworkCellular,
+                        com.lastwave.app.ui.common.LocalUseMenuBlur provides useMenuBlur,
                     ) {
                         LaunchBrandHost(
                             splash = launchSplash,

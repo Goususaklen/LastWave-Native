@@ -388,19 +388,24 @@ internal fun LiquidBottomTabs(
                         shape = { Capsule() },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            if (blurEnabled) {
-                                vibrancy()
-                                blur(blurRadiusDp.dp.toPx())
-                            }
-                            if (liquidGlassEnabled && progress > 0.001f) {
-                                lens(24f.dp.toPx() * progress, 24f.dp.toPx() * progress)
+                            // Hidden layer is only sampled by the lens droplet while pressed/dragged.
+                            if (progress > 0.001f) {
+                                if (blurEnabled) {
+                                    vibrancy()
+                                    blur(blurRadiusDp.dp.toPx())
+                                }
+                                if (liquidGlassEnabled) {
+                                    lens(24f.dp.toPx() * progress, 24f.dp.toPx() * progress)
+                                }
                             }
                         },
                         highlight = {
                             val progress = dampedDragAnimation.pressProgress
                             Highlight.Default.copy(alpha = progress)
                         },
-                        onDrawSurface = { drawRect(containerColor) },
+                        onDrawSurface = {
+                            if (dampedDragAnimation.pressProgress > 0.001f) drawRect(containerColor)
+                        },
                     )
                     .then(if (liquidGlassEnabled) interactiveHighlight.modifier else Modifier)
                     .height(56f.dp)

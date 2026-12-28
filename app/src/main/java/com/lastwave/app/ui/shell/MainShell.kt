@@ -387,9 +387,10 @@ fun MainShell(
     val backgroundColor = MaterialTheme.colorScheme.background
     val hideNavTabs = com.lastwave.app.ui.theme.LocalHideNavTabs.current
     val liquidTabsNavBar = LocalLiquidTabsNavBar.current
-    val useKyantLiquidTabs = liquidTabsNavBar && !hideNavTabs && skinNav == null
+    val glassCapable = isDeviceGlassCapable()
+    val useKyantLiquidTabs = liquidTabsNavBar && LocalLiquidGlass.current && !hideNavTabs && skinNav == null
     val useLiquidNavigation = !useKyantLiquidTabs && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        LocalLiquidGlass.current && !hideNavTabs && skinNav == null
+        LocalLiquidGlass.current && glassCapable && !hideNavTabs && skinNav == null
     val navigationLiquidState = if (useLiquidNavigation) rememberLiquidState() else null
     // Only one renderer records the pager for navigation. The bar is hosted by
     // PlayerHost as a sibling, never below its own liquefiable source.
@@ -400,7 +401,6 @@ fun MainShell(
         }
     } else null
     val navGlass = isLiquidGlassBackdropSupported()
-    val glassCapable = isDeviceGlassCapable()
     val chromeCollapse = LocalChromeCollapse.current
     // Each tab keeps its own scroll offset: a compact bar carried onto a tab
     // resting at its top would have nothing to scroll back up to expand it.

@@ -67,7 +67,7 @@ private const val RHYTHM_HIGHLIGHTS = 0.12f
 private const val COVER_MORPH_MS = 1400
 private const val APPEAR_MS = 800
 private const val LYRICS_DIM = 0.85f
-private const val FRAME_INTERVAL_MS = 33L
+private const val FRAME_INTERVAL_MS = 66L
 // Set by comparing screen captures with Lyra on the same song: its colours sit
 // calmer than its config reads here, and its shapes move further on a hit.
 private const val SHAPE_GAIN = 1.5f

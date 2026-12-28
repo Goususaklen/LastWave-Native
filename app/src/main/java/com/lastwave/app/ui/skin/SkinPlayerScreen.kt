@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.skin
 
 import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -342,14 +343,18 @@ internal fun SkinPlayerBackground(
             SkinBackgroundType.IMAGE -> remember(skin, bg.image) { skin.file(bg.image) }?.let { image ->
                 AsyncImage(model = image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(bg.blur.dp))
             }
-            SkinBackgroundType.ARTWORK, SkinBackgroundType.DEFAULT -> ArtworkImage(
-                name = track.title,
-                artist = track.artist,
-                embeddedUrl = track.artworkUrl,
-                fallbackIcon = Icons.Rounded.MusicNote,
-                modifier = Modifier.fillMaxSize().blur((if (bg.type == SkinBackgroundType.DEFAULT) 60f else bg.blur).dp),
-                decodeSizePx = 256,
-            )
+            SkinBackgroundType.ARTWORK, SkinBackgroundType.DEFAULT -> {
+                val blurRadius = if (bg.type == SkinBackgroundType.DEFAULT) 60f else bg.blur
+                ArtworkImage(
+                    name = track.title,
+                    artist = track.artist,
+                    embeddedUrl = track.artworkUrl,
+                    fallbackIcon = Icons.Rounded.MusicNote,
+                    modifier = Modifier.fillMaxSize().blur(blurRadius.dp),
+                    // Blur needs Android 12; before it, a tiny cover stretched to the screen is soft by itself.
+                    decodeSizePx = if (blurRadius > 0f && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) 24 else 256,
+                )
+            }
         }
         SkinMovingCover(skin, bg.media, Modifier.fillMaxSize().blur(bg.blur.dp), background = true)
         val dim = if (bg.type == SkinBackgroundType.DEFAULT) 0.35f else bg.dim

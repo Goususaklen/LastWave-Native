@@ -13,14 +13,12 @@ import androidx.compose.ui.unit.Dp
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.graphics.RenderEffect
-import android.graphics.Shader
 import android.os.Build
-import android.view.View
 import android.view.ViewParent
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -35,10 +33,14 @@ fun Modifier.safeHorizontalContentPadding(): Modifier =
 fun safeDrawingBottomPadding(): Dp =
     WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
 
+/** Mirrors Settings -> menu blur preference for dialog and bottom sheet windows. */
+val LocalUseMenuBlur = staticCompositionLocalOf { true }
+
 /**
  * Ensures a Dialog or ModalBottomSheet window properly renders edge-to-edge
  * with transparent navigation and status bars, disabled contrast scrims,
  * and hardware blur-behind on supported Android versions (API 31+).
+ * Falls back to a translucent dim scrim when cross-window blur is disabled.
  */
 @Composable
 fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
@@ -86,6 +88,11 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
             isDialog = true
         }
 
+        val wm = (activity?.windowManager ?: view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
+        val effectiveBlurBehind = blurBehind &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            wm?.isCrossWindowBlurEnabled == true
+
         val targetWindow = dialogWindow ?: activity?.window
         targetWindow?.let { w ->
             runCatching {
@@ -99,7 +106,7 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
                 if (isDialog) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val lp = w.attributes
-                        if (blurBehind) {
+                        if (effectiveBlurBehind) {
                             w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                             lp.setBlurBehindRadius(120)
                             w.attributes = lp
@@ -111,7 +118,7 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
                             runCatching { w.setBackgroundBlurRadius(0) }
                         }
                     }
-                    w.setDimAmount(if (blurBehind) 0.28f else 0.45f)
+                    w.setDimAmount(if (effectiveBlurBehind) 0.28f else 0.45f)
                 }
             }
         }
@@ -120,41 +127,18 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
             val lp = view.rootView.layoutParams as? WindowManager.LayoutParams
             if (lp != null && view.rootView != actDecor) {
                 runCatching {
-                    if (blurBehind) {
+                    if (effectiveBlurBehind) {
                         lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
                         lp.setBlurBehindRadius(120)
                     } else {
                         lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
                         lp.setBlurBehindRadius(0)
                     }
-                    val wm = view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
                     wm?.updateViewLayout(view.rootView, lp)
                 }
             }
         }
 
-        var blurredView: View? = null
-        // Fallback only: on top of the window blur-behind it blurred the whole app a third time each frame.
-        if (blurBehind && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && activity != null &&
-            !activity.windowManager.isCrossWindowBlurEnabled
-        ) {
-            val bgView = activity.findViewById<View>(android.R.id.content) ?: actDecor
-            if (bgView != null && bgView != view.rootView) {
-                runCatching {
-                    bgView.setRenderEffect(
-                        RenderEffect.createBlurEffect(32f, 32f, Shader.TileMode.CLAMP)
-                    )
-                    blurredView = bgView
-                }
-            }
-        }
-
-        onDispose {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                runCatching {
-                    blurredView?.setRenderEffect(null)
-                }
-            }
-        }
+        onDispose {}
     }
 }

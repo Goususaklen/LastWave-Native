@@ -84,7 +84,7 @@ fun ExpressiveModalSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        EdgeToEdgeDialogWindow(blurBehind = true)
+        EdgeToEdgeDialogWindow(blurBehind = LocalUseMenuBlur.current)
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,

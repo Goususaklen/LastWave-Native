@@ -485,7 +485,7 @@ fun TrackContextMenuSheet(
             }
         },
     ) {
-        EdgeToEdgeDialogWindow(blurBehind = true)
+        EdgeToEdgeDialogWindow(blurBehind = useMenuBlur)
         skinRows?.invoke { dismissMenu() }
         if (useLegacyTrackMenu) {
             ClassicTrackMenuContent(
