@@ -26,17 +26,34 @@ object LogcatRecorder {
     private const val RESTART_DELAY_MS = 5_000L
 
     @Volatile
-    private var started = false
+    private var running = false
 
+    @Volatile
+    private var worker: Thread? = null
+
+    @Volatile
+    private var activeProcess: Process? = null
+
+    @Synchronized
     fun start(context: Context) {
-        if (started) return
-        started = true
-        val dir = File(context.filesDir, DIRECTORY)
-        Thread({ record(dir) }, "lastwave-logcat").apply {
+        if (running) return
+        running = true
+        val dir = File(context.applicationContext?.filesDir ?: context.filesDir, DIRECTORY)
+        val thread = Thread({ record(dir) }, "lastwave-logcat").apply {
             isDaemon = true
             priority = Thread.MIN_PRIORITY
-            start()
         }
+        worker = thread
+        thread.start()
+    }
+
+    @Synchronized
+    fun stop() {
+        running = false
+        activeProcess?.destroy()
+        activeProcess = null
+        worker?.interrupt()
+        worker = null
     }
 
     /** Retained recordings, oldest first; earlier launches included. */
@@ -44,27 +61,55 @@ object LogcatRecorder {
         File(context.filesDir, DIRECTORY).listFiles()?.filter { it.isFile }?.sortedBy { it.name }.orEmpty()
 
     private fun record(dir: File) {
+        val currentThread = Thread.currentThread()
         val pid = android.os.Process.myPid()
         var resumed = false
         var emptyRuns = 0
-        while (emptyRuns < MAX_EMPTY_RUNS) {
-            val lines = runCatching {
-                dir.mkdirs()
-                // A restart resumes from the newest line instead of replaying the whole buffer.
-                val args = listOf("logcat", "-v", "threadtime", "--pid", "$pid") +
-                    if (resumed) listOf("-T", "1") else emptyList()
-                val process = ProcessBuilder(args).redirectErrorStream(true).start()
+        try {
+            while (running && worker === currentThread && emptyRuns < MAX_EMPTY_RUNS) {
+                val lines = runCatching {
+                    dir.mkdirs()
+                    // A restart resumes from the newest line instead of replaying the whole buffer.
+                    val args = listOf("logcat", "-v", "threadtime", "--pid", "$pid") +
+                        if (resumed) listOf("-T", "1") else emptyList()
+                    val process = ProcessBuilder(args).redirectErrorStream(true).start()
+                    synchronized(this) {
+                        if (!running || worker !== currentThread) {
+                            process.destroy()
+                            return
+                        }
+                        activeProcess = process
+                    }
+                    try {
+                        copy(process.inputStream.bufferedReader(), dir, pid)
+                    } finally {
+                        synchronized(this) {
+                            if (activeProcess === process) activeProcess = null
+                        }
+                        process.destroy()
+                    }
+                }.getOrDefault(0)
+                if (!running || worker !== currentThread) break
+                resumed = true
+                emptyRuns = if (lines == 0) emptyRuns + 1 else 0
                 try {
-                    copy(process.inputStream.bufferedReader(), dir, pid)
-                } finally {
-                    process.destroy()
+                    Thread.sleep(RESTART_DELAY_MS)
+                } catch (_: InterruptedException) {
+                    break
                 }
-            }.getOrDefault(0)
-            resumed = true
-            emptyRuns = if (lines == 0) emptyRuns + 1 else 0
-            Thread.sleep(RESTART_DELAY_MS)
+            }
+            if (running && worker === currentThread) {
+                AppLog.w("LogcatRecorder", "logcat unavailable; continuous log recording stopped")
+            }
+        } finally {
+            synchronized(this) {
+                if (worker === currentThread) {
+                    running = false
+                    worker = null
+                    activeProcess = null
+                }
+            }
         }
-        AppLog.w("LogcatRecorder", "logcat unavailable; continuous log recording stopped")
     }
 
     /** Copies until logcat exits; returns the number of lines written. */

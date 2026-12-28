@@ -37,9 +37,9 @@ object LogConfig {
     fun install(context: Context) {
         runCatching {
             debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            val resolvedContext = context.applicationContext ?: context
-            appContext = resolvedContext
-            prefs = resolvedContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val resolvedApp = context.applicationContext ?: (context as? android.app.Application)
+            appContext = resolvedApp
+            prefs = (resolvedApp ?: context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             verbose = prefs?.getBoolean(KEY_VERBOSE, false) ?: false
         }
     }
@@ -52,7 +52,11 @@ object LogConfig {
     fun setVerboseEnabled(enabled: Boolean) {
         verbose = enabled
         prefs?.edit()?.putBoolean(KEY_VERBOSE, enabled)?.apply()
-        if (enabled) appContext?.let(LogcatRecorder::start)
+        if (enabled) {
+            appContext?.let(LogcatRecorder::start)
+        } else {
+            LogcatRecorder.stop()
+        }
     }
 
     /** The least severe level that reaches disk. */
