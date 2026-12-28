@@ -497,6 +497,13 @@ fun PlaylistScreen(
                     }
                 } else emptyList()
             }
+            val firstTrackByOfflinePlaylistId = remember(filteredOfflinePlaylists, localTracksByNormUrl) {
+                filteredOfflinePlaylists.associate { offlinePl ->
+                    offlinePl.id to offlinePl.trackUrls.firstNotNullOfOrNull {
+                        localTracksByNormUrl[LocalOfflineRepository.normalizeUrl(it)]
+                    }
+                }
+            }
 
             val effectiveSpotify = if (state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
             val downloadedCount by viewModel.downloadedCount.collectAsStateWithLifecycle()
@@ -609,6 +616,7 @@ fun PlaylistScreen(
                             itemsIndexed(
                                 items = effectiveSpotify,
                                 key = { _, pl -> "sp_${pl.id}" },
+                                contentType = { _, _ -> "spotify_playlist" },
                             ) { index, pl ->
                                 Box(Modifier.animateItem()) {
                                     SpotifyPlaylistCard(
@@ -626,6 +634,7 @@ fun PlaylistScreen(
                         itemsIndexed(
                             items = filteredPlaylists,
                             key = { _, playlist -> "pl_${playlist.id}_${playlist.remotePlaylistId ?: "local"}" },
+                            contentType = { _, _ -> "playlist" },
                         ) { index, playlist ->
                             val isNewest = playlist.id == state.newestId
                             val globalIndex = effectiveSpotify.size + index
@@ -670,11 +679,10 @@ fun PlaylistScreen(
                             itemsIndexed(
                                 items = filteredOfflinePlaylists,
                                 key = { _, pl -> "offline_pl_${pl.id}" },
+                                contentType = { _, _ -> "offline_playlist" },
                             ) { index, offlinePl ->
                                 val globalIndex = effectiveSpotify.size + filteredPlaylists.size + index
-                                val firstTrack = offlinePl.trackUrls.firstNotNullOfOrNull {
-                                    localTracksByNormUrl[LocalOfflineRepository.normalizeUrl(it)]
-                                }
+                                val firstTrack = firstTrackByOfflinePlaylistId[offlinePl.id]
                                 Box(Modifier.animateItem()) {
                                     OfflinePlaylistCard(
                                         playlist = offlinePl,

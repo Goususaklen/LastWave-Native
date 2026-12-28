@@ -1143,8 +1143,11 @@ fun FeedScreen(
                                                 }
                                             } else FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(discoveryTracks) { index, track ->
-                                                        val playable = track.toPlayableTrack()
+                                                    itemsIndexed(
+                                                        discoveryTracks,
+                                                        key = { index, track -> "disc_${index}_${track.url.ifBlank { track.key }}" },
+                                                        contentType = { _, _ -> "feed_media_card" },
+                                                    ) { index, track ->
                                                         FeedMediaCard(
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1270,7 +1273,11 @@ fun FeedScreen(
                                                 )
                                                 FeedMediaRow(
                                                     content = {
-                                                        itemsIndexed(section.items) { index, track ->
+                                                        itemsIndexed(
+                                                            section.items,
+                                                            key = { index, track -> "byl_${index}_${track.videoId.ifBlank { "${track.title}|${track.artist}" }}" },
+                                                            contentType = { _, _ -> "feed_media_card" },
+                                                        ) { index, track ->
                                                             FeedMediaCard(
                                                                 title = track.title,
                                                                 subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1311,7 +1318,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.freshFinds) { index, track ->
+                                                    itemsIndexed(
+                                                        state.feedData.freshFinds,
+                                                        key = { index, track -> "ff_${index}_${track.videoId.ifBlank { "${track.title}|${track.artist}" }}" },
+                                                        contentType = { _, _ -> "feed_media_card" },
+                                                    ) { index, track ->
                                                         FeedMediaCard(
                                                             title = track.title,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1352,7 +1363,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.jumpBackIn) { index, track ->
+                                                    itemsIndexed(
+                                                        state.feedData.jumpBackIn,
+                                                        key = { index, track -> "jbi_${index}_${track.url.ifBlank { "${track.name}|${track.artist.displayName}" }}" },
+                                                        contentType = { _, _ -> "recent_track_card" },
+                                                    ) { index, track ->
                                                         RecentTrackCard(
                                                             track = track,
                                                             onClick = { viewModel.playRecentQueue(state.feedData.jumpBackIn, index) },
@@ -1444,7 +1459,11 @@ fun FeedScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(individualTopArtists) { index, artist ->
+                                                itemsIndexed(
+                                                    individualTopArtists,
+                                                    key = { index, artist -> "ta_${index}_${artist.browseId?.takeIf(String::isNotBlank) ?: artist.name}" },
+                                                    contentType = { _, _ -> "artist_avatar_card" },
+                                                ) { index, artist ->
                                                     ArtistAvatarCard(
                                                         artist = artist,
                                                         isTop = index < 3,
@@ -1473,7 +1492,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.heavyRotation) { index, track ->
+                                                    itemsIndexed(
+                                                        state.feedData.heavyRotation,
+                                                        key = { index, track -> "hr_${index}_${track.url.ifBlank { track.key }}" },
+                                                        contentType = { _, _ -> "feed_media_card" },
+                                                    ) { index, track ->
                                                         FeedMediaCard(
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1535,6 +1558,7 @@ fun FeedScreen(
                                 }
                                 sectionKey == "trending_charts" || sectionKey == "charts" -> {
                                     feedSectionItem(key = "trending_charts", contentType = "trending_charts") {
+                                        val topCharts = remember(state.feedData.charts) { state.feedData.charts.take(15) }
                                         HomeContainerSection(
                                             shape = getContainerShape("trending_charts"),
                                         ) {
@@ -1549,7 +1573,11 @@ fun FeedScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(state.feedData.charts.take(15)) { index, track ->
+                                                itemsIndexed(
+                                                    topCharts,
+                                                    key = { index, track -> "chart_${index}_${track.videoId.ifBlank { "${track.title}|${track.artist}" }}" },
+                                                    contentType = { _, _ -> "chart_track_card" },
+                                                ) { index, track ->
                                                     ChartTrackCard(
                                                         rank = index + 1,
                                                         track = track,

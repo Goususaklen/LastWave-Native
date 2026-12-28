@@ -415,9 +415,10 @@ fun MainShell(
             delay(100)
             warmedTabCount = tabs.size - 1
         }
-        val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
-            tabs.size - 1
-        } else warmedTabCount
+        val keepAllTabs by remember(selectedTabIndex, feedIndex) {
+            derivedStateOf { selectedTabIndex != feedIndex || pagerState.isScrollInProgress }
+        }
+        val retainedTabCount = if (keepAllTabs) tabs.size - 1 else warmedTabCount
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = retainedTabCount,
@@ -445,7 +446,7 @@ fun MainShell(
                 PredictiveBackScreen(
                     enabled = isCurrent && tabs[page] != MainTab.FEED,
                     backgroundColor = Color.Transparent,
-                    resetKey = pagerState.currentPage,
+                    resetKey = isCurrent,
                     onBack = { scope.launch { pagerState.animateScrollToPage(feedIndex) } },
                     tab = tabs[page].name.lowercase(),
                 ) {

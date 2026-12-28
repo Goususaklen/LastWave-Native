@@ -789,7 +789,15 @@ fun SettingsScreen(
                 (32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding()) - 14.dp * 2) / 3,
         )
         val renderTab: @Composable (SettingsTab?, ScrobblerSettingsPage?) -> Unit = { tab, scrobblerPage ->
-            val listState = remember(tab, scrobblerPage) { LazyListState() }
+            val listState = rememberLazyListState()
+            var lastListKey by rememberSaveable { mutableStateOf("${tab?.name}|${scrobblerPage?.name}") }
+            LaunchedEffect(tab, scrobblerPage) {
+                val currentKey = "${tab?.name}|${scrobblerPage?.name}"
+                if (currentKey != lastListKey) {
+                    lastListKey = currentKey
+                    if (highlightedSettingId == null) listState.scrollToItem(0)
+                }
+            }
 
             LaunchedEffect(highlightedSettingId, tab, scrobblerPage) {
                 if (highlightedSettingId != null) {
