@@ -26,7 +26,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -239,6 +238,12 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (inSandbox) return
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        ) {
+            com.lastwave.app.ui.player.clearFluidTextureCache()
+        }
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             applicationScope.launch {
                 runCatching { com.lastwave.app.data.music.potoken.BotGuardTokenGenerator.releaseForMemoryPressure() }
@@ -280,14 +285,6 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
                     .build()
             }
             .diskCache {
-                val cacheLimitMb = runCatching {
-                    if (::settingsPreferences.isInitialized) {
-                        runBlocking(Dispatchers.IO) { settingsPreferences.storageCacheLimitMb.first() }
-                    } else {
-                        CacheStoragePolicy.DEFAULT_LIMIT_MB
-                    }
-                }.getOrDefault(CacheStoragePolicy.DEFAULT_LIMIT_MB)
-                CacheStoragePolicy.setLimitMb(cacheLimitMb)
                 val imageCacheLimitBytes = CacheStoragePolicy.imageCacheBytes(lowRamDevice)
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
@@ -318,7 +315,13 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             .crossfade(150)
             .build()
         cacheTrackingImageLoader = imageLoader
-        applicationScope.launch(Dispatchers.IO) { refreshArtworkCacheUsage() }
+        applicationScope.launch(Dispatchers.IO) {
+            if (::settingsPreferences.isInitialized) {
+                runCatching { settingsPreferences.storageCacheLimitMb.first() }
+                    .onSuccess(CacheStoragePolicy::setLimitMb)
+            }
+            refreshArtworkCacheUsage()
+        }
         return imageLoader
     }
 

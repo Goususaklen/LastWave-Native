@@ -922,6 +922,7 @@ fun LocalMusicHub(
                                         artist = album.artist,
                                         embeddedUrl = album.artworkUrl,
                                         fallbackIcon = Icons.Rounded.Album,
+                                        decodeSizePx = 192,
                                         modifier = Modifier.size(52.dp).clip(SkinCornerShape(12.dp)),
                                     )
                                 },
@@ -992,6 +993,7 @@ fun LocalMusicHub(
                                         artist = artist.name,
                                         embeddedUrl = artist.artworkUrl,
                                         fallbackIcon = Icons.Rounded.Person,
+                                        decodeSizePx = 192,
                                         modifier = Modifier.size(52.dp).clip(CircleShape),
                                     )
                                 },
@@ -1069,6 +1071,7 @@ fun LocalMusicHub(
                                         artist = folder.subtitle,
                                         embeddedUrl = folder.artworkUrl,
                                         fallbackIcon = Icons.Rounded.FolderOpen,
+                                        decodeSizePx = 192,
                                         modifier = Modifier.size(48.dp).clip(SkinCornerShape(12.dp)),
                                     )
                                 },
@@ -1207,6 +1210,7 @@ fun LocalMusicHub(
                                         artist = firstTrack?.artist ?: "",
                                         embeddedUrl = firstTrack?.artworkUrl,
                                         fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+                                        decodeSizePx = 192,
                                         modifier = Modifier.size(52.dp).clip(SkinCornerShape(12.dp)),
                                     )
                                 },

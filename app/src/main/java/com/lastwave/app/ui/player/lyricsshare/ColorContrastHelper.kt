@@ -232,7 +232,13 @@ object ColorContrastHelper {
         themeAccentColor: Int = 0xFF38BDF8.toInt(),
     ): List<ColorSwatch> {
         val palette = artBitmap?.let {
-            runCatching { Palette.from(it).clearFilters().generate() }.getOrNull()
+            runCatching {
+                Palette.from(it)
+                    .resizeBitmapArea(128 * 128)
+                    .maximumColorCount(12)
+                    .clearFilters()
+                    .generate()
+            }.getOrNull()
         }
         val seed = palette?.vibrantSwatch?.rgb
             ?: palette?.darkVibrantSwatch?.rgb

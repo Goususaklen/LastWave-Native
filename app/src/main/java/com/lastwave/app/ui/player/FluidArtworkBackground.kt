@@ -193,6 +193,12 @@ private const val FRAME_INTERVAL_MS = 66L
 
 private val textureCache = LinkedHashMap<String, Bitmap>()
 
+internal fun clearFluidTextureCache() {
+    synchronized(textureCache) {
+        textureCache.clear()
+    }
+}
+
 internal suspend fun loadTexture(context: Context, url: String, preBlur: Boolean = false): Bitmap? = withContext(Dispatchers.IO) {
     val cacheKey = if (preBlur) "$url-preblurred" else url
     synchronized(textureCache) {

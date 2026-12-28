@@ -523,6 +523,7 @@ internal fun ArtistRow(
                     artist = artist.name,
                     embeddedUrl = artist.artworkUrl,
                     fallbackIcon = Icons.Rounded.People,
+                    decodeSizePx = 320,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

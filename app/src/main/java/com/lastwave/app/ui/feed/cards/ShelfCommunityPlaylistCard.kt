@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -208,15 +209,26 @@ private fun CollageCover(urls: List<String>, fallback: String?, modifier: Modifi
 @Composable
 internal fun PreviewArtwork(url: String?, fallbackIcon: ImageVector, modifier: Modifier, fallbackUrl: String? = null) {
     val context = LocalContext.current
+    var primaryFailed by remember(url) { mutableStateOf(false) }
+    val activeUrl = if (!url.isNullOrBlank() && !primaryFailed) url else fallbackUrl?.takeIf(String::isNotBlank)
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         Icon(fallbackIcon, null, Modifier.fillMaxSize(0.4f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (!fallbackUrl.isNullOrBlank() && fallbackUrl != url) {
-            AsyncImage(fallbackUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (!activeUrl.isNullOrBlank()) {
+            val request = remember(context, activeUrl) {
+                ImageRequest.Builder(context)
+                    .data(activeUrl)
+                    .size(256)
+                    .crossfade(180)
+                    .build()
+            }
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onError = { if (activeUrl == url && !fallbackUrl.isNullOrBlank() && fallbackUrl != url) primaryFailed = true },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
-        AsyncImage(
-            model = ImageRequest.Builder(context).data(url).crossfade(180).build(),
-            contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-        )
     }
 }
 

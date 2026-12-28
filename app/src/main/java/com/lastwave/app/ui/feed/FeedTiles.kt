@@ -723,6 +723,7 @@ internal fun QuickTileCard(
                         artist = tile.subtitle ?: "",
                         embeddedUrl = tile.artworkUrl,
                         fallbackIcon = Icons.Rounded.Album,
+                        decodeSizePx = 256,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -822,6 +823,7 @@ internal fun QuickPicksRows(
                                     artist = ArtistHelper.primaryArtist(track.artist),
                                     embeddedUrl = track.artworkUrl,
                                     fallbackIcon = Icons.Rounded.MusicNote,
+                                    decodeSizePx = 192,
                                     modifier = Modifier.fillMaxSize().clip(SkinCornerShape(4.dp)),
                                 )
                                 if (isCurrent && isPlaying) {

@@ -483,6 +483,7 @@ private fun PlaylistContent(
                         artist = track.artist,
                         embeddedUrl = track.artworkUrl,
                         fallbackIcon = Icons.Rounded.MusicNote,
+                        decodeSizePx = 192,
                         modifier = Modifier
                             .size(52.dp)
                             .clip(SkinCornerShape(12.dp)),

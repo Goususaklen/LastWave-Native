@@ -226,6 +226,7 @@ internal fun ArtistPodiumCard(artist: HomeArtistItem) {
                 artist = artist.name,
                 embeddedUrl = artist.artworkUrl,
                 fallbackIcon = Icons.Rounded.MusicNote,
+                decodeSizePx = 320,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -265,6 +266,7 @@ internal fun AlbumPodiumCard(album: HomeAlbum) {
                 artist = album.artist,
                 embeddedUrl = album.artworkUrl,
                 fallbackIcon = Icons.Rounded.MusicNote,
+                decodeSizePx = 320,
                 modifier = Modifier.fillMaxSize(),
             )
         }

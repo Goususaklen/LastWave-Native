@@ -90,7 +90,7 @@ internal fun CardArtwork(
     fallbackIcon: ImageVector,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = CardTokens.coverCornerRadius,
-    decodeSizePx: Int? = null,
+    decodeSizePx: Int? = 384,
     onAspect: ((Float) -> Unit)? = null,
 ) {
     Surface(

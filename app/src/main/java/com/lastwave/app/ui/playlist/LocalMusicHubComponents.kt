@@ -324,6 +324,7 @@ internal fun LocalTrackListRow(
                     artist = track.artist,
                     embeddedUrl = track.artworkUrl,
                     fallbackIcon = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
+                    decodeSizePx = 192,
                     modifier = Modifier.fillMaxSize().clip(SkinCornerShape(12.dp)),
                 )
                 if (isSelected) {
@@ -460,6 +461,7 @@ internal fun LocalSquareGridCard(
                     artist = trackArtist,
                     embeddedUrl = artworkUrl,
                     fallbackIcon = fallbackIcon,
+                    decodeSizePx = 384,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (badge != null) {

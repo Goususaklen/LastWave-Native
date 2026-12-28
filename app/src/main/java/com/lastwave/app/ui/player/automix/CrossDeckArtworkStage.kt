@@ -76,6 +76,12 @@ fun CrossDeckArtworkStage(
         // 1. Incoming Deck Artwork (Pre-warmed on ARMED, scales up on BLENDING)
         val incomingArtworkUrl = telemetry.incomingTrackPreview?.artworkUrl
         if (incomingArtworkUrl != null && telemetry.isArmedOrBlending) {
+            val incomingRequest = remember(context, incomingArtworkUrl) {
+                ImageRequest.Builder(context)
+                    .data(incomingArtworkUrl)
+                    .crossfade(true)
+                    .build()
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -87,10 +93,7 @@ fun CrossDeckArtworkStage(
                     .clip(SkinCornerShape(24.dp))
             ) {
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(incomingArtworkUrl)
-                        .crossfade(true)
-                        .build(),
+                    model = incomingRequest,
                     contentDescription = "Incoming Track Artwork",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -99,6 +102,12 @@ fun CrossDeckArtworkStage(
         }
 
         // 2. Outgoing Deck Artwork (Scales down and dissolves)
+        val currentRequest = remember(context, currentArtworkUrl) {
+            ImageRequest.Builder(context)
+                .data(currentArtworkUrl)
+                .crossfade(true)
+                .build()
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -111,10 +120,7 @@ fun CrossDeckArtworkStage(
                 .clip(SkinCornerShape(24.dp))
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(currentArtworkUrl)
-                    .crossfade(true)
-                    .build(),
+                model = currentRequest,
                 contentDescription = "Current Track Artwork",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
