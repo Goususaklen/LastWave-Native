@@ -67,7 +67,7 @@ object PlaybackDiagnostics {
         }
     }
 
-    private val NON_EMPTY_ERROR_FIELD = Regex("""\berror=(?!null\b|none\b|\s|$)\S""")
+    private val NON_EMPTY_ERROR_FIELD = Regex("""\berror=(?!null\b|none\b|false\b|\s|$)\S""")
     private val BARE_ERROR_WORD = Regex("""\berror\b(?!=)""")
 
     /**

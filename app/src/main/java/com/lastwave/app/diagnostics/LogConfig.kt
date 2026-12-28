@@ -30,12 +30,16 @@ object LogConfig {
     @Volatile
     private var prefs: SharedPreferences? = null
 
+    @Volatile
+    private var appContext: Context? = null
+
     /** Called once from the Application. Safe to skip; logging then stays minimal. */
     fun install(context: Context) {
         runCatching {
             debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            val appContext = context.applicationContext ?: context
-            prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val resolvedContext = context.applicationContext ?: context
+            appContext = resolvedContext
+            prefs = resolvedContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             verbose = prefs?.getBoolean(KEY_VERBOSE, false) ?: false
         }
     }
@@ -48,6 +52,7 @@ object LogConfig {
     fun setVerboseEnabled(enabled: Boolean) {
         verbose = enabled
         prefs?.edit()?.putBoolean(KEY_VERBOSE, enabled)?.apply()
+        if (enabled) appContext?.let(LogcatRecorder::start)
     }
 
     /** The least severe level that reaches disk. */

@@ -55,5 +55,7 @@ class SentryReportingFilterTest {
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("gapless reuse succeeded")).isFalse()
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("stage=stream-upgrade-cached videoId=abc client=WEB itag=251 mime=audio/webm expiry=fresh retry=0 http=200 error=")).isFalse()
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("stage=play videoId=abc retry=0 http=200 error=null")).isFalse()
+        assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("before id=1 playing=true error=false cast=false")).isFalse()
+        assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("observed-750ms id=1 playing=false error=true")).isTrue()
     }
 }

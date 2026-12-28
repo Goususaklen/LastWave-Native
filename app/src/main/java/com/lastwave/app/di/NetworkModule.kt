@@ -4,6 +4,7 @@ import android.content.Context
 import com.lastwave.app.BuildConfig
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmRateGuard
+import com.lastwave.app.diagnostics.LogConfig
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -42,16 +43,6 @@ object NetworkModule {
         @ApplicationContext context: Context,
         rateGuard: LastFmRateGuard,
     ): OkHttpClient {
-        val logging = HttpLoggingInterceptor().apply {
-            // Release logging still formats every request and writes logcat
-            // on the networking threads. Keep it for diagnostics only.
-            level = if (BuildConfig.DEBUG) {
-                HttpLoggingInterceptor.Level.BASIC
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
-        }
-
         // Keep enough parallelism for Home's batched metadata calls without
         // allowing a slow network to retain dozens of response buffers and
         // coroutines on low-memory devices. Artwork uses its own dispatcher.
@@ -63,7 +54,7 @@ object NetworkModule {
         val cacheDir = File(context.cacheDir, "lfm_http_cache")
         val cache = Cache(cacheDir, HTTP_CACHE_SIZE)
 
-        return OkHttpClient.Builder()
+        val builder = OkHttpClient.Builder()
             .dispatcher(dispatcher)
             .cache(cache)
             .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
@@ -100,8 +91,12 @@ object NetworkModule {
                     }
                 }
             }
-            .addInterceptor(logging)
-            .build()
+        if (BuildConfig.DEBUG) {
+            builder.addInterceptor(
+                HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC },
+            )
+        }
+        return builder.build()
     }
 
     private fun Response.closeQuietly() {
@@ -115,13 +110,18 @@ object NetworkModule {
     private class TrafficPriorityInterceptor : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
-            val started = SystemClock.elapsedRealtime()
+            val shouldLog = BuildConfig.DEBUG || LogConfig.isVerboseEnabled()
+            val started = if (shouldLog) SystemClock.elapsedRealtime() else 0L
             try {
                 val response = chain.proceed(request)
-                log(request, SystemClock.elapsedRealtime() - started, response.code)
+                if (shouldLog) {
+                    log(request, SystemClock.elapsedRealtime() - started, response.code)
+                }
                 return response
             } catch (error: Exception) {
-                log(request, SystemClock.elapsedRealtime() - started, 0)
+                if (shouldLog) {
+                    log(request, SystemClock.elapsedRealtime() - started, 0)
+                }
                 throw error
             }
         }
