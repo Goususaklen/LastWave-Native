@@ -656,12 +656,11 @@ sentry {
     autoInstallation { enabled.set(false) }
     tracingInstrumentation {
         enabled.set(true)
-        // No FILE_IO: one span per file read would eat the span quota at 50K users.
+        // No FILE_IO/COMPOSE/DATABASE: tracesSampleRate is 0.0 in release, so keep only
+        // OKHTTP for scrubbed network breadcrumbs on crashes without per-frame/query hooks.
         features.set(
             setOf(
-                io.sentry.android.gradle.extensions.InstrumentationFeature.DATABASE,
                 io.sentry.android.gradle.extensions.InstrumentationFeature.OKHTTP,
-                io.sentry.android.gradle.extensions.InstrumentationFeature.COMPOSE,
             ),
         )
         // Errors only: the app logs warnings constantly, which would fill the 5GB log quota.

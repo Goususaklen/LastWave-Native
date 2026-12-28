@@ -34,9 +34,14 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -105,22 +110,28 @@ class DiscordPresenceManager @Inject constructor(
     private var observer: Job? = null
     private var heartbeat: Job? = null
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Synchronized
     fun start() {
         if (started) return
         started = true
         observer = applicationScope.launch(Dispatchers.Default) {
             try {
-                combine(
-                    musicPlayer.state,
-                    combine(preferences.enabled, preferences.showWhenPaused, ::Pair),
-                    artworkRepository.resolved,
-                    ::Triple,
-                ).collect { (state, prefs, resolved) ->
-                    enabled = prefs.first
-                    showWhenPaused = prefs.second
-                    evaluate(state, resolved)
-                }
+                combine(preferences.enabled, preferences.showWhenPaused, ::Pair)
+                    .distinctUntilChanged()
+                    .flatMapLatest { (isEnabled, showPaused) ->
+                        enabled = isEnabled
+                        showWhenPaused = showPaused
+                        if (!isEnabled) {
+                            evaluate(musicPlayer.state.value, artworkRepository.resolved.value)
+                            emptyFlow()
+                        } else {
+                            combine(musicPlayer.state, artworkRepository.resolved, ::Pair)
+                        }
+                    }
+                    .collect { (state, resolved) ->
+                        evaluate(state, resolved)
+                    }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Throwable) {
@@ -128,11 +139,15 @@ class DiscordPresenceManager @Inject constructor(
             }
         }
         heartbeat = applicationScope.launch(Dispatchers.Default) {
-            while (isActive) {
-                delay(DiscordPresence.PUSH_INTERVAL_MS)
-                val snapshot = musicPlayer.state.value
-                evaluate(snapshot, artworkRepository.resolved.value)
-            }
+            preferences.enabled
+                .distinctUntilChanged()
+                .collectLatest { isEnabled ->
+                    if (!isEnabled) return@collectLatest
+                    while (isActive) {
+                        delay(DiscordPresence.PUSH_INTERVAL_MS)
+                        evaluate(musicPlayer.state.value, artworkRepository.resolved.value)
+                    }
+                }
         }
     }
 

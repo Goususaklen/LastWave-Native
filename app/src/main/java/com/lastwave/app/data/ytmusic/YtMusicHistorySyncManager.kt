@@ -17,10 +17,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -95,23 +99,31 @@ class YtMusicHistorySyncManager @Inject constructor(
     /** In-flight submissions, cancelled on disable / disconnect / switch. */
     private val activeSubmissions = ConcurrentHashMap.newKeySet<Job>()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Synchronized
     fun start() {
         if (started) return
         started = true
         applicationScope.launch(Dispatchers.Main.immediate) {
-            combine(musicPlayer.state, ytAuth.connection, preferences.historySyncEnabled) { state, account, enabled ->
-                Triple(state, account, enabled)
-            }.collect { (state, account, enabled) ->
-                if (account != activeAccount || enabled != historyEnabled) {
-                    cancelActive("account or preference change")
-                    activeAccount = account
-                    historyEnabled = enabled
-                    sessionKey = null
+            combine(ytAuth.connection, preferences.historySyncEnabled, ::Pair)
+                .distinctUntilChanged()
+                .flatMapLatest { (account, enabled) ->
+                    if (account != activeAccount || enabled != historyEnabled) {
+                        cancelActive("account or preference change")
+                        activeAccount = account
+                        historyEnabled = enabled
+                        sessionKey = null
+                        lastPositionMs = 0L
+                        wasPlaying = false
+                        listenedMs = 0L
+                        submittedSessionId = null
+                    }
+                    if (!enabled || !account.isConnected) emptyFlow() else musicPlayer.state
                 }
-                // The desktop reports what it plays to YouTube itself.
-                onPlayerState(if (state.isDesktopSync) state.copy(isPlaying = false) else state)
-            }
+                .collect { state ->
+                    // The desktop reports what it plays to YouTube itself.
+                    onPlayerState(if (state.isDesktopSync) state.copy(isPlaying = false) else state)
+                }
         }
     }
 

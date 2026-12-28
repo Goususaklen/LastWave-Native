@@ -201,6 +201,11 @@ internal fun MusicPlaybackService.startDetector() {
         detectorJob?.cancel()
         detectorJob = scope.launch {
             var wasPlaying = false
+            var lastRawTitle: String? = null
+            var lastRawArtist: String? = null
+            var cleanTitle = ""
+            var cleanArtist = ""
+            var key = ""
             while (true) {
                 delay(1_000)
                 val state = musicPlayer.state.value
@@ -230,8 +235,14 @@ internal fun MusicPlaybackService.startDetector() {
                     continue
                 }
 
-                val (cleanTitle, cleanArtist) = cleanTrackMetadata(track.title, track.artist)
-                val key = "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
+                if (track.title != lastRawTitle || track.artist != lastRawArtist) {
+                    val cleaned = cleanTrackMetadata(track.title, track.artist)
+                    cleanTitle = cleaned.first
+                    cleanArtist = cleaned.second
+                    key = "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
+                    lastRawTitle = track.title
+                    lastRawArtist = track.artist
+                }
 
                 // Announce Now Playing when transitioning to playing or if not yet announced
                 if (!wasPlaying || key != nowPlayingAnnouncedKey) {

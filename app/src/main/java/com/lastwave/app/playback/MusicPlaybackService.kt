@@ -584,9 +584,13 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             // The state filter above drops position and quality ticks; the car's lyric line and badge need them.
             while (true) {
-                delay(if (carLyricsOn && carLyricsLines.isNotEmpty()) CAR_LYRIC_TICK_MS else CAR_TICK_MS)
                 val state = musicPlayer.state.value
-                if (state.isPlaying && (isAutoBrowsing || isCarMode())) publishSystemState(state)
+                if (!state.isPlaying) {
+                    musicPlayer.state.first { it.isPlaying }
+                    continue
+                }
+                if (isAutoBrowsing || isCarMode()) publishSystemState(state)
+                delay(if (carLyricsOn && carLyricsLines.isNotEmpty()) CAR_LYRIC_TICK_MS else CAR_TICK_MS)
             }
         }
         followKaraokeWidgets()
