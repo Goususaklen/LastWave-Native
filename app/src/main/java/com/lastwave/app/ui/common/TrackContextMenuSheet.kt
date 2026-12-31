@@ -109,6 +109,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import com.lastwave.app.R
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
+import com.lastwave.app.data.local.StreamingQuality
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -200,6 +201,63 @@ internal fun DownloadMenuAction(
                     onClick = {
                         qualityMenuExpanded = false
                         onDownload(quality)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Streaming quality quick-switch for the track context menu.
+ * Shows High / Medium / Normal tiers matching the Settings picker.
+ */
+@Composable
+internal fun StreamingQualityMenuAction(
+    position: GroupPosition? = null,
+    currentQuality: Int,
+    onQualityChange: (Int) -> Unit,
+) {
+    var qualityMenuExpanded by remember { mutableStateOf(false) }
+    val streamingQualities = StreamingQuality.entries
+    Box {
+        val currentLabel = streamingQualities.firstOrNull { it.id == currentQuality }?.title
+            ?: when (currentQuality) {
+                28 -> "Dolby Atmos"
+                7 -> "Hi-Res (24/96)"
+                6 -> "CD Lossless"
+                -1 -> "YouTube Music"
+                0 -> "Auto"
+                else -> "High"
+            }
+        if (position != null) {
+            ClassicMenuActionRow(
+                Icons.Rounded.HighQuality,
+                stringResource(R.string.menu_streaming_quality),
+                position = position,
+                enabled = true,
+                onClick = { qualityMenuExpanded = true },
+                supportingText = currentLabel,
+            )
+        } else {
+            MenuActionRow(
+                Icons.Rounded.HighQuality,
+                stringResource(R.string.menu_streaming_quality),
+                supportingText = currentLabel,
+                enabled = true,
+                onClick = { qualityMenuExpanded = true },
+            )
+        }
+        DropdownMenu(
+            expanded = qualityMenuExpanded,
+            onDismissRequest = { qualityMenuExpanded = false },
+        ) {
+            streamingQualities.forEach { sq ->
+                DropdownMenuItem(
+                    text = { Text("${sq.title} — ${sq.subtitle}") },
+                    onClick = {
+                        qualityMenuExpanded = false
+                        onQualityChange(sq.id)
                     },
                 )
             }

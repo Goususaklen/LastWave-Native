@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Vibration
 import com.lastwave.app.data.local.CELLULAR_QUALITY_AUTO
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_MATCH_PLAYING
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.data.local.musicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
@@ -474,13 +475,14 @@ private enum class ScrobblerSettingsPage(val title: String, val service: ExtraSe
 
 private fun streamingQualityLabel(quality: Int): String = when (quality) {
     CELLULAR_QUALITY_AUTO -> "Auto"
+    StreamingQuality.HIGH.id -> StreamingQuality.HIGH.title
+    StreamingQuality.MEDIUM.id -> StreamingQuality.MEDIUM.title
+    StreamingQuality.NORMAL.id -> StreamingQuality.NORMAL.title
     28 -> "Dolby Atmos"
-    27, 7 -> "Hi-Res Lossless"
+    7 -> "Hi-Res (24-bit/96 kHz)"
     6 -> "CD Lossless"
-    5 -> "Standard (320 kbps)"
-    4 -> "Data Saver"
     -1 -> "YouTube Music"
-    else -> "Hi-Res Lossless"
+    else -> StreamingQuality.HIGH.title
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -3683,19 +3685,27 @@ fun SettingsScreen(
     }
 
     if (showQualityDialog) {
-        val tiers = listOfNotNull(
-            Triple(
-                CELLULAR_QUALITY_AUTO,
-                textContext.getString(R.string.video_quality_auto),
-                textContext.getString(R.string.set_auto_quality_sub) to "AUTO",
-            ).takeIf { editingCellularQuality },
-            Triple(28, "Dolby Atmos", textContext.getString(R.string.set_spatial_audio_sub) to "ATMOS"),
-            Triple(27, textContext.getString(R.string.set_hi_res_lossless), textContext.getString(R.string.dl_hires_quality_sub) to "HI-RES"),
-            Triple(6, textContext.getString(R.string.menu_quality_cd), "16-bit / 44.1 kHz • Lossless FLAC" to "CD"),
-            Triple(5, textContext.getString(R.string.set_standard_quality), textContext.getString(R.string.set_up_to_320_kbps_mp3_aac) to "320 kbps"),
-            Triple(-1, textContext.getString(R.string.settings_section_youtube), "128-256 kbps • YouTube Music AAC / Opus stream" to "YOUTUBE"),
-            Triple(4, textContext.getString(R.string.menu_quality_saver), textContext.getString(R.string.set_data_saver_sub) to "DATA SAVER"),
-        )
+        val streamingQualities = StreamingQuality.entries
+        val tiers = buildList<Triple<Int, String, Pair<String, String>>> {
+            if (editingCellularQuality) {
+                add(
+                    Triple(
+                        CELLULAR_QUALITY_AUTO,
+                        textContext.getString(R.string.video_quality_auto),
+                        textContext.getString(R.string.set_auto_quality_sub) to "AUTO",
+                    )
+                )
+            }
+            streamingQualities.forEach { sq ->
+                add(
+                    Triple(
+                        sq.id,
+                        sq.title,
+                        sq.subtitle to sq.name,
+                    )
+                )
+            }
+        }
         val selectedQuality = if (editingCellularQuality) misc.cellularStreamingQuality else misc.wifiStreamingQuality
         ExpressiveQualityPickerSheet(
             title = if (editingCellularQuality) textContext.getString(R.string.set_mobile_quality) else textContext.getString(R.string.set_wifi_streaming_quality_label),

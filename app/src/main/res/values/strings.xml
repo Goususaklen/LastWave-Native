@@ -753,6 +753,7 @@
     <string name="menu_quality_standard">Standard</string>
     <string name="menu_quality_saver">Data Saver</string>
     <string name="menu_quality_youtube">YouTube</string>
+    <string name="menu_streaming_quality">Streaming quality</string>
     <string name="menu_resolving_genre">Resolving genre…</string>
     <string name="menu_genre_value">Genre: %1$s</string>
     <string name="menu_genre_unknown">Unknown</string>

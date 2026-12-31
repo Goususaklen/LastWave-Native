@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.dp
 
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.ui.common.StreamingQualityMenuAction
+import com.lastwave.app.data.local.CELLULAR_QUALITY_AUTO
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -247,6 +249,25 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                                 dismissMenu()
                             }
                         }
+                    }
+                    // Streaming quality quick-switch
+                    add {
+                        val currentQuality = if (musicPlayer.networkMonitor.isOnCellular()) {
+                            musicPlayer.latestPlaybackSettings.cellularStreamingQuality
+                        } else {
+                            musicPlayer.latestPlaybackSettings.wifiStreamingQuality
+                        }
+                        StreamingQualityMenuAction(
+                            currentQuality = currentQuality,
+                            onQualityChange = { newQuality ->
+                                if (musicPlayer.networkMonitor.isOnCellular()) {
+                                    musicPlayer.settingsPreferences.setCellularStreamingQuality(newQuality)
+                                } else {
+                                    musicPlayer.settingsPreferences.setWifiStreamingQuality(newQuality)
+                                }
+                                dismissMenu()
+                            },
+                        )
                     }
                     add {
                         MenuActionRow(Icons.Rounded.ContentCopy, stringResource(R.string.menu_copy_song), enabled = !dismissing) {

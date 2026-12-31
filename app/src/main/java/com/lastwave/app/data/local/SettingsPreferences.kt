@@ -196,6 +196,19 @@ enum class DsdOutputMode(val id: String, val title: String, val subtitle: String
     }
 }
 
+/** Simplified streaming quality tiers for the user-facing picker.
+ *  Maps to existing internal Int values for backward-compatible storage. */
+enum class StreamingQuality(val id: Int, val title: String, val subtitle: String) {
+    HIGH(27, "High", "Lossless up to 24-bit/192 kHz (FLAC)"),
+    MEDIUM(5, "Medium", "High-quality 320 kbps (AAC/MP3)"),
+    NORMAL(4, "Normal", "Data saver 96 kbps (HE-AAC)");
+
+    companion object {
+        /** Converts a stored Int (27/5/4/0) to the corresponding enum, defaulting to HIGH. */
+        fun fromInt(value: Int): StreamingQuality = entries.firstOrNull { it.id == value } ?: HIGH
+    }
+}
+
 /** Cellular-only streaming choice: adapt to the link and buffer, never above the Wi-Fi choice. */
 const val CELLULAR_QUALITY_AUTO = 0
 const val DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME = -2
