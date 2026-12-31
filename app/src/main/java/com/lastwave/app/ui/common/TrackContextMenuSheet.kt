@@ -232,16 +232,15 @@ internal fun StreamingQualityMenuAction(
             }
         if (position != null) {
             ClassicMenuActionRow(
-                Icons.Rounded.HighQuality,
+                Icons.Rounded.Tune,
                 stringResource(R.string.menu_streaming_quality),
                 position = position,
                 enabled = true,
                 onClick = { qualityMenuExpanded = true },
-                supportingText = currentLabel,
             )
         } else {
             MenuActionRow(
-                Icons.Rounded.HighQuality,
+                Icons.Rounded.Tune,
                 stringResource(R.string.menu_streaming_quality),
                 supportingText = currentLabel,
                 enabled = true,

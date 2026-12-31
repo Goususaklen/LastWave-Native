@@ -85,6 +85,7 @@ import com.lastwave.app.data.local.AdaptiveCacheEvictor
 import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.ReverbSettings
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.CELLULAR_QUALITY_AUTO
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.data.music.DeferredStreamProbe
 import com.lastwave.app.data.music.InnerTubeMusicApi
@@ -201,7 +202,7 @@ class MusicPlayer @Inject constructor(
     private val jamRepository: dagger.Lazy<com.lastwave.app.data.jam.JamRepository>,
     internal val autoMixCoordinator: dagger.Lazy<com.lastwave.app.playback.automix.engine.DualDeckTransportCoordinator>,
     internal val musicHapticsController: com.lastwave.app.playback.haptics.MusicHapticsController,
-    private val networkMonitor: NetworkMonitor,
+    internal val networkMonitor: NetworkMonitor,
     private val ytMusicAuthManager: YtMusicAuthManager,
     private val loudnessPrefs: LoudnessPrefs,
     internal val previewQueueRepository: dagger.Lazy<com.lastwave.app.data.queue.PreviewQueueRepository>,

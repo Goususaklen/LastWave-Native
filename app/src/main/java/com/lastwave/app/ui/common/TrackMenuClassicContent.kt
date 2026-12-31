@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,6 +107,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -250,10 +252,12 @@ internal fun ColumnScope.ClassicTrackMenuContent(
                         position = pos,
                         currentQuality = currentQuality,
                         onQualityChange = { newQuality ->
-                            if (musicPlayer.networkMonitor.isOnCellular()) {
-                                musicPlayer.settingsPreferences.setCellularStreamingQuality(newQuality)
-                            } else {
-                                musicPlayer.settingsPreferences.setWifiStreamingQuality(newQuality)
+                            scope.launch {
+                                if (musicPlayer.networkMonitor.isOnCellular()) {
+                                    musicPlayer.settingsPreferences.setCellularStreamingQuality(newQuality)
+                                } else {
+                                    musicPlayer.settingsPreferences.setWifiStreamingQuality(newQuality)
+                                }
                             }
                             dismissMenu()
                         },

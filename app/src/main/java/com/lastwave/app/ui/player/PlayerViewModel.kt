@@ -356,6 +356,14 @@ class PlayerViewModel @Inject constructor(
     private val localMusicLibrary: com.lastwave.app.data.localmusic.LocalMusicLibrary,
     private val localOfflineRepository: com.lastwave.app.data.localmusic.LocalOfflineRepository,
 ) : ViewModel() {
+    // Combined canvas trigger state: track + canvas settings + network route
+    private data class CanvasTrigger(
+        val track: PlayableTrack?,
+        val canvasEnabled: Boolean,
+        val canvasOverCellular: Boolean,
+        val route: com.lastwave.app.data.network.NetworkMonitor.ActiveRoute
+    )
+
     val navEvents = navigator.events
     val state = player.state
     val chromeState = player.chromeState
@@ -546,19 +554,12 @@ class PlayerViewModel @Inject constructor(
                 }
             }
         }
-        // Combined canvas trigger state: track + canvas settings + network route
-        private data class CanvasTrigger(
-            val track: PlayableTrack?,
-            val canvasEnabled: Boolean,
-            val canvasOverCellular: Boolean,
-            val route: com.lastwave.app.data.network.NetworkMonitor.ActiveRoute
-        )
 
         viewModelScope.launch {
             combine(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
                 settingsPreferences.settings.map { it.canvasEnabled to it.canvasOverCellular }.distinctUntilChanged(),
-                player.networkMonitor.activeRoute.distinctUntilChanged(),
+                player.networkMonitor.activeRoute,
             ) { track, settingsPair, route ->
                 CanvasTrigger(track, settingsPair.first, settingsPair.second, route)
             }.collect { trigger ->
