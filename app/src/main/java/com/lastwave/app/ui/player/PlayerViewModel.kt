@@ -550,12 +550,16 @@ class PlayerViewModel @Inject constructor(
             combine(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
                 settingsPreferences.settings.map { it.canvasEnabled to it.canvasOverCellular }.distinctUntilChanged(),
-            ) { track, (enabled, cellular) -> Triple(track, enabled, cellular) }.collect { (track, enabled, cellular) ->
-                val key = track?.let { "${it.videoId ?: ""}|${it.artist}|${it.title}|$enabled|$cellular" }
+                player.networkMonitor.activeRoute.distinctUntilChanged(),
+            ) { track, (enabled, cellular), route -> Quadruple(track, enabled, cellular, route) }.collect { (track, enabled, cellular, route) ->
+                // Derive canvasAllowed: respect user setting, but also auto-downgrade on weak bandwidth (< 1500 kbps)
+                val bandwidthKbps = route.downstreamBandwidthKbps
+                val canvasAllowed = enabled && (cellular || !route.isCellular || (bandwidthKbps != null && bandwidthKbps >= 1500))
+                val key = track?.let { "${it.videoId ?: ""}|${it.artist}|${it.title}|$enabled|$canvasAllowed" }
                 if (key != currentCanvasTrackKey) {
                     currentCanvasTrackKey = key
                     canvasJob?.cancel()
-                    if (track != null && enabled && track.mediaType != com.lastwave.app.playback.MediaType.PODCAST_EPISODE) {
+                    if (track != null && canvasAllowed && track.mediaType != com.lastwave.app.playback.MediaType.PODCAST_EPISODE) {
                         _canvasState.value = canvasRepository.cached(track)
                         canvasJob = viewModelScope.launch {
                             waitUntilAudible(track)
@@ -566,7 +570,7 @@ class PlayerViewModel @Inject constructor(
                                 return@launch
                             }
                             MetadataLog.started("canvas", track.videoId)
-                            val result = canvasRepository.canvasFor(track, cellularAllowed = cellular)
+                            val result = canvasRepository.canvasFor(track, cellularAllowed = canvasAllowed)
                             // A skip during the lookup cancels this job; only the
                             // winner publishes.
                             if (currentCanvasTrackKey != key) return@launch
@@ -594,7 +598,7 @@ class PlayerViewModel @Inject constructor(
                             if (currentCanvasTrackKey != key) return@launch
                             // Result discarded: canvasFor caches it, which is the
                             // whole point. Never published to _canvasState here.
-                            canvasRepository.canvasFor(upcoming, cellularAllowed = cellular)
+                            canvasRepository.canvasFor(upcoming, cellularAllowed = canvasAllowed)
                         }
                     } else {
                         _canvasState.value = null

@@ -5379,7 +5379,12 @@ class MusicPlayer @Inject constructor(
 
             val misc = latestPlaybackSettings
             val quality = selectedStreamingQuality(misc)
-            val wantProvider = (misc.preferLosslessStreaming || misc.jioSaavnEnabled) &&
+            // Skip lossless provider preload on weak links (< 1500 kbps) to avoid
+            // slow resolves that delay the YouTube Opus fallback and stall next-track start.
+            val route = networkMonitor.activeRoute.value
+            val bandwidthKbps = adaptiveBandwidthKbps(route)
+            val weakLink = bandwidthKbps != null && bandwidthKbps < 1500
+            val wantProvider = !weakLink && (misc.preferLosslessStreaming || misc.jioSaavnEnabled) &&
                 quality != LosslessMusicApi.QUALITY_YOUTUBE && (!losslessMusicApi.isCoolingDown || misc.jioSaavnEnabled)
             val direct = misc.hiResStart == HiResStart.DIRECT
             val providerJob = if (wantProvider) launch {
@@ -7646,11 +7651,22 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    private fun streamingProfile(misc: MiscSettings, route: NetworkMonitor.ActiveRoute): Int =
-        effectiveLosslessQuality(
-            misc,
-            StreamingQualityPolicy.profileFor(misc.wifiStreamingQuality, misc.cellularStreamingQuality, route.isCellular),
-        )
+    private fun streamingProfile(misc: MiscSettings, route: NetworkMonitor.ActiveRoute): Int {
+        val baseProfile = StreamingQualityPolicy.profileFor(misc.wifiStreamingQuality, misc.cellularStreamingQuality, route.isCellular)
+        // When cellular is AUTO and on a weak cellular link (< 1500 kbps),
+        // cap the ceiling at Normal (96 kbps Data Saver) instead of the Wi-Fi tier.
+        val cappedProfile = if (route.isCellular && misc.cellularStreamingQuality == CELLULAR_QUALITY_AUTO) {
+            val bandwidthKbps = adaptiveBandwidthKbps(route)
+            if (bandwidthKbps != null && bandwidthKbps < 1500) {
+                LosslessMusicApi.QUALITY_DATA_SAVER.coerceAtMost(baseProfile)
+            } else {
+                baseProfile
+            }
+        } else {
+            baseProfile
+        }
+        return effectiveLosslessQuality(misc, cappedProfile)
+    }
 
     /** Adaptive streaming is the cellular "Auto" choice; every other choice is played as picked. */
     private fun isAdaptive(misc: MiscSettings, route: NetworkMonitor.ActiveRoute): Boolean =

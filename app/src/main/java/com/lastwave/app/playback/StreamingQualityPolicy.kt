@@ -205,7 +205,13 @@ internal class AdaptiveQualityController(
         // Draining towards a stall counts as pressure before the stall happens.
         val draining = s.isPlaying && s.isLoading && s.bufferedAheadMs < lowBufferMs && s.remainingMs > 10_000L
         val underPressure = (s.isRebuffering || draining) && s.positionMs >= 1_000L
-        if (underPressure) {
+
+        // Proactive low-bandwidth downshift: if the link estimate is below 1500 kbps
+        // and we're on an adaptive profile, step down preemptively before buffer pressure.
+        val proactiveLowBandwidth = s.bandwidthKbps != null && s.bandwidthKbps < 1500 &&
+            StreamingQualityPolicy.rank(s.currentTier) > StreamingQualityPolicy.rank(LosslessMusicApi.QUALITY_MP3_320)
+
+        if (underPressure || proactiveLowBandwidth) {
             healthySinceMs = 0L
             // A short buffer that is still filling (track start, after a seek)
             // is the link keeping up, so the hold restarts from the new level.
@@ -215,7 +221,7 @@ internal class AdaptiveQualityController(
                 pressureStartBufferMs = s.bufferedAheadMs
             }
             val sustained = s.nowMs - pressureSinceMs >= pressureHoldMs
-            if (!(sustained || repeatedStall) || !cooldownComplete(s.nowMs)) return Decision.Hold
+            if (!(sustained || repeatedStall || proactiveLowBandwidth) || !cooldownComplete(s.nowMs)) return Decision.Hold
             val next = StreamingQualityPolicy.stepDown(s.currentTier) ?: return Decision.Hold
             // Holds upgrades like a stall does: the link just failed to carry
             // this tier, whatever a stale speed sample says.
