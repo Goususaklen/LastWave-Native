@@ -546,31 +546,42 @@ class PlayerViewModel @Inject constructor(
                 }
             }
         }
+        // Combined canvas trigger state: track + canvas settings + network route
+        private data class CanvasTrigger(
+            val track: PlayableTrack?,
+            val canvasEnabled: Boolean,
+            val canvasOverCellular: Boolean,
+            val route: com.lastwave.app.data.network.NetworkMonitor.ActiveRoute
+        )
+
         viewModelScope.launch {
             combine(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
                 settingsPreferences.settings.map { it.canvasEnabled to it.canvasOverCellular }.distinctUntilChanged(),
                 player.networkMonitor.activeRoute.distinctUntilChanged(),
-            ) { track, (enabled, cellular), route -> Quadruple(track, enabled, cellular, route) }.collect { (track, enabled, cellular, route) ->
+            ) { track, settingsPair, route ->
+                CanvasTrigger(track, settingsPair.first, settingsPair.second, route)
+            }.collect { trigger ->
                 // Derive canvasAllowed: respect user setting, but also auto-downgrade on weak bandwidth (< 1500 kbps)
-                val bandwidthKbps = route.downstreamBandwidthKbps
-                val canvasAllowed = enabled && (cellular || !route.isCellular || (bandwidthKbps != null && bandwidthKbps >= 1500))
-                val key = track?.let { "${it.videoId ?: ""}|${it.artist}|${it.title}|$enabled|$canvasAllowed" }
+                val bandwidthKbps = trigger.route.downstreamBandwidthKbps
+                val canvasAllowed = trigger.canvasEnabled &&
+                    (trigger.canvasOverCellular || !trigger.route.isCellular || (bandwidthKbps != null && bandwidthKbps >= 1500))
+                val key = trigger.track?.let { "${it.videoId ?: ""}|${it.artist}|${it.title}|${trigger.canvasEnabled}|$canvasAllowed" }
                 if (key != currentCanvasTrackKey) {
                     currentCanvasTrackKey = key
                     canvasJob?.cancel()
-                    if (track != null && canvasAllowed && track.mediaType != com.lastwave.app.playback.MediaType.PODCAST_EPISODE) {
-                        _canvasState.value = canvasRepository.cached(track)
+                    if (trigger.track != null && canvasAllowed && trigger.track.mediaType != com.lastwave.app.playback.MediaType.PODCAST_EPISODE) {
+                        _canvasState.value = canvasRepository.cached(trigger.track)
                         canvasJob = viewModelScope.launch {
-                            waitUntilAudible(track)
-                            MetadataLog.delayed("canvas", track.videoId)
+                            waitUntilAudible(trigger.track)
+                            MetadataLog.delayed("canvas", trigger.track.videoId)
                             delay(MetadataLog.SETTLE_MS)
                             if (currentCanvasTrackKey != key) {
-                                MetadataLog.skipped("canvas", track.videoId)
+                                MetadataLog.skipped("canvas", trigger.track.videoId)
                                 return@launch
                             }
-                            MetadataLog.started("canvas", track.videoId)
-                            val result = canvasRepository.canvasFor(track, cellularAllowed = canvasAllowed)
+                            MetadataLog.started("canvas", trigger.track.videoId)
+                            val result = canvasRepository.canvasFor(trigger.track, cellularAllowed = canvasAllowed)
                             // A skip during the lookup cancels this job; only the
                             // winner publishes.
                             if (currentCanvasTrackKey != key) return@launch
@@ -592,7 +603,7 @@ class PlayerViewModel @Inject constructor(
                                     snapshot.queue.getOrNull(snapshot.currentIndex + 1)
                                 }
                             }?.takeIf {
-                                it.videoId != track.videoId || it.title != track.title || it.artist != track.artist
+                                it.videoId != trigger.track.videoId || it.title != trigger.track.title || it.artist != trigger.track.artist
                             } ?: return@launch
                             delay(CANVAS_PREFETCH_DELAY_MS)
                             if (currentCanvasTrackKey != key) return@launch
